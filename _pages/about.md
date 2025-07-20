@@ -14,7 +14,9 @@ redirect_from:
 
 🔥 News
 ======
-Like many other Jekyll-based GitHub Pages templates, Academic Pages makes you separate the website's content from its form. The content & metadata of your website are in structured Markdown files, while various other files constitute the theme, specifying how to transform that content & metadata into HTML pages. You keep these various Markdown (.md), YAML (.yml), HTML, and CSS files in a public GitHub repository. Each time you commit and push an update to the repository, the [GitHub pages](https://pages.github.com/) service creates static HTML pages based on these files, which are hosted on GitHub's servers free of charge.
+<p style="text-align: justify;">
+I am now engaged in embodied intelligence research from the Hefei University of Technology, and I have become a technical blogger in the robotics genre on Xiaohongshu, always sharing the progress of robotics-related research.
+</p>
 
 📝 Publications
 ======
@@ -55,6 +57,10 @@ Like many other Jekyll-based GitHub Pages templates, Academic Pages makes you se
 
 💻 Internships
 ------
-The main configuration file for the site is in the base directory in [_config.yml](https://github.com/academicpages/academicpages.github.io/blob/master/_config.yml), which defines the content in the sidebars and other site-wide features. You will need to replace the default variables with ones about yourself and your site's github repository. The configuration file for the top menu is in [_data/navigation.yml](https://github.com/academicpages/academicpages.github.io/blob/master/_data/navigation.yml). For example, if you don't have a portfolio or blog posts, you can remove those items from that navigation.yml file to remove them from the header. 
 
+| 公司名称                     | 时间                       | 职位/部门                           | 地点            |
+|----------------------------|----------------------------|------------------------------------|-----------------|
+| 方心科技股份有限公司         | 2024年09月 – 2024年12月    | HPC实习生                           | 长沙            |
+| 深圳华大基因科技有限公司     | 2024年06月 – 2024年09月    | 算法工程师实习生（NLP方向）         | 武汉（华大研究院）|
+| 武汉古奥基因科技有限公司     | 2022年05月 – 2022年09月    | 软件开发实习生                    | 武汉|
 
