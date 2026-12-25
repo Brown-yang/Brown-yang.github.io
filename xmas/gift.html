@@ -4179,11 +4179,16 @@ function fir(g,T,ang,fade,quality){
  ribbon(g,true,T,ang,fade,quality);
  g.restore();
 }
-// Keep the original star heart as a scene before the sleigh arrives.
-const heartReady=1.85, sleighStart=4.20, dissolveTime=1.04;
-let storyTime=-1;
+// One clock drives the tree, heart, sleigh, speech and gift.
+const arrival=1.76;
 function introProgress(){
- return storyTime<0?0:smooth(0,heartReady,storyTime)*(1-smooth(0,1,restoring));
+ return elapsed<0?0:smooth(0,arrival,elapsed)*(1-smooth(0,1,restoring));
+}
+function greetingLayout(W,H){
+ const radius=min(.403*W,.207*H),heartY=.402*H;
+ const unit=min(W/766,H/945);
+ const rideY=heartY+.965*radius+max(.082*H,82*unit);
+ return {radius,heartY,unit,rideY}
 }
 function wishes(g,T,ang,progress,quality,release=0){
  let amount=smooth(0,.16,progress)*(1-release);
@@ -4546,17 +4551,20 @@ function magic(g,x,y,span,t,power,emerge){
 }
 function delivery(g,W,H,T,progress,top,Y,tw,sy,sx){
  if(!gift)return;
- let t=elapsed,mid=W*.5,{pivot,box,post,caption}=albumLayout(W,H),unit=min(W/766,H/934);
+ let t=elapsed,mid=W*.5,{pivot,box,post,caption}=albumLayout(W,H);
+ const {radius,heartY,unit,rideY}=greetingLayout(W,H);
  let f=1-smooth(0,1,restoring),pop=smooth(5.15,5.86,t),peak=smooth(readyTime-.58,readyTime+.34,t);
  let treeY=(Y+tw*.095+top-min(sy,sx*1.15)*70)*.5;
  let headerY=mix(treeY,min(treeY,pivot-H*.047),smooth(4.95,6.39,t));
  loveLine(g,W,H,gift.greeting,headerY,min(W*.055,tw*.057,H*.032),1,true);
  if(t<0)return;
  g.save();g.globalAlpha=f;
- let intro=smooth(.28,2.36,t),outro=smooth(4.22,6.32,t),x=mix(-unit*391,mid,intro)+(mid+unit*463)*outro;
- let y=H*(.51-.132*sin(intro*PI)-.30*outro)+sin(2.5*t)*6*unit;
- let scale=unit*(.57+.43*intro+.08*outro);
- if(t<6.23&&t>.13){
+ // Glide in beneath the gathering stars, and lift off as the heart scatters.
+ const intro=smooth(0,arrival,t),outro=smooth(4.42,6.10,t);
+ const x=mix(-unit*253,mid,intro)+(mid+unit*448)*outro;
+ const y=rideY-H*(.047*sin(intro*PI)+.36*outro)+sin(2.5*t)*6*unit;
+ const scale=unit*(.63+.37*intro+.075*outro);
+ if(t<6.10&&t>0){
    g.save();g.globalCompositeOperation='lighter';
    let rnd=randomGen(434);
    for(let j=0;j<196;j++){
@@ -4564,13 +4572,13 @@ function delivery(g,W,H,T,progress,top,Y,tw,sy,sx){
     g.globalAlpha=f*(1-a)*r;stamp(g,j%15? sparks[5]:flares[0],X,Y,scale*(j%15?9:25));
    }
    g.restore();sled(g,T,t,x,y,unit,scale);
-   let bubbleS=min(W/482,H/903);
-   salute(g,mid+62*bubbleS,min(H*.325,H*.46-unit*176),bubbleS,smooth(1.82,2.22,t)*(1-smooth(4.32,4.87,t)));
+   const bubbleS=radius*.00464;
+   salute(g,mid,heartY-.055*radius,bubbleS,smooth(1.82,2.19,t)*(1-smooth(4.24,4.60,t)));
  }
  if(t>3.42){
    let d=clamp((t-3.42)/1.35);
    let bounce=t<4.77?0:abs(sin(11*(t-4.77)))*exp(-5*(t-4.77));
-   let px=mix(mid-39*unit,mid,d)+sin(d*PI)*unit*83,py=mix(.51*H+7*unit,post-box*.349,d*d)-sin(PI*d)*unit*22-box*.3*bounce;
+   let px=mix(mid-39*unit,mid,d)+sin(d*PI)*unit*83,py=mix(rideY+7*unit,post-box*.349,d*d)-sin(PI*d)*unit*10-box*.3*bounce;
    let sz=box*(.36+.64*smooth(0,.93,d)),turn=-.16*(1-d)+sin(d*PI)*.39;
    g.save();g.globalAlpha*=smooth(0,.18,d);
    if(d>=.85){
@@ -4651,11 +4659,12 @@ function setup(canvas){
      a.globalAlpha=.27*fade;stamp(a,glows[0],0,383,326,533);
    }
    a.globalAlpha=1;fir(a,T,ang,fade,quality);
-   const release=gift?smooth(sleighStart,sleighStart+dissolveTime,storyTime):0;
+   const release=gift?smooth(4.52,5.69,elapsed):0;
    if(progress>0&&release<1){
      // Give the heart the same width-to-height ratio on tall phones as on desktop.
-     const blend=gift?smooth(.4,1,progress):0, size=min(.389*W,.249*H)/396;
-     a.translate(0,mix(500,(H*.506-top)/sy,blend));
+     const {radius,heartY}=greetingLayout(W,H);
+     const blend=gift?smooth(.4,1,progress):0, size=radius/396;
+     a.translate(0,mix(500,(heartY-top)/sy,blend));
      a.scale(mix(1,size/sx,blend),mix(1,size/sy,blend));
      a.translate(0,-500);
      wishes(a,T,ang,progress,quality,release);
@@ -4767,18 +4776,17 @@ soundButton.onclick=()=>{
       if(!drag){turn+=vel*dt;vel*=exp(-dt*3.9)}
       if(gift&&elapsed>=0){
          if(!restoring){
-           storyTime+=dt;
-           elapsed=max(0,storyTime-sleighStart);
-           if(storyTime>=sleighStart&&wishTime===0){
-             wishTime=1;msg.textContent='圣诞老人正在送礼物';
-             el.setAttribute('aria-label','圣诞老人乘驯鹿雪橇送来礼物。圣诞节快乐！');
+           elapsed+=dt;
+           if(elapsed>=5.35&&wishTime===0){
+             wishTime=1;msg.textContent='你的圣诞礼物到了';
+             el.setAttribute('aria-label',gift.greeting+' 礼盒打开了，四张照片正飞向灯串。');
            }
            greet()
          }
          if(restoring>0){
            restoring+=dt/1.25;
            if(restoring>=1){
-             storyTime=-1;elapsed=-1;restoring=0;wishTime=-1;
+             elapsed=-1;restoring=0;wishTime=-1;
              msg.textContent='再收一次礼物　·　滑动旋转';hint.setAttribute('aria-label','再看一次');
              el.setAttribute('aria-label',gift.greeting+' 轻点收礼，滑动旋转。')
            }
@@ -4825,9 +4833,9 @@ soundButton.onclick=()=>{
    }
    if(elapsed<0){
      if(paused)run(false);
-     storyTime=0;elapsed=0;prev=0;wishTime=0;said=false;prepareSpeech();
-     msg.textContent='送你一颗星光爱心';hint.setAttribute('aria-label','返回圣诞树');
-     el.setAttribute('aria-label',gift.greeting+' 圣诞树的星光正在聚成一颗爱心。');
+     elapsed=0;prev=0;wishTime=0;said=false;prepareSpeech();
+     msg.textContent='圣诞老人送你一颗星光爱心';hint.setAttribute('aria-label','返回圣诞树');
+     el.setAttribute('aria-label',gift.greeting+' 星光聚成爱心，圣诞老人同时驾着驯鹿雪橇飞来。');
    }else if(back){
      if(paused)run(false);restoring=.001;silence();msg.textContent='星光重聚';
    }else if(elapsed>=readyTime){
