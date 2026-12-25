@@ -2325,25 +2325,32 @@ function fir(g,T,ang,fade,quality){
  ribbon(g,true,T,ang,fade,quality);
  g.restore();
 }
-function wishes(g,T,ang,progress,quality){
- let amount=smooth(0,.16,progress);
+// Keep the original star heart as a scene before the sleigh arrives.
+const heartReady=1.85, sleighStart=4.20, dissolveTime=1.04;
+let storyTime=-1;
+function introProgress(){
+ return storyTime<0?0:smooth(0,heartReady,storyTime)*(1-smooth(0,1,restoring));
+}
+function wishes(g,T,ang,progress,quality,release=0){
+ let amount=smooth(0,.16,progress)*(1-release);
  if(amount<.0001)return;
  let c=cos(ang),s=sin(ang),u=Tau*T;
- let hot=smooth(.45,1,progress);
+ let hot=smooth(.45,1,progress)*(1-release);
  let heart=388+12*sin(u*14)+10*pow(cos(u*7),8);
- let tilt=gift?0:.24*sin(u*2),ca=cos(tilt),sa=sin(tilt);
+ let tilt=.24*sin(u*2),ca=cos(tilt),sa=sin(tilt);
  g.save();g.globalCompositeOperation='lighter';
  if(hot>0){g.globalAlpha=hot*.7;stamp(g,glows[3],0,502,609,502);g.globalAlpha=hot*.32;stamp(g,glows[4],0,496,379,338)}
  for(let i=0;i<dust.length;i+=quality?1:2){
    let p=dust[i],q=smooth(.16*p.d,.86+.14*p.d,progress);
-   let expand=sin(q*PI),rot=expand*(.69+p.d*.51);
+   let scatter=smooth(.15*p.d,.80+.20*p.d,release);
+   let expand=sin(q*PI)+.53*scatter,rot=expand*(.69+p.d*.51);
    let a=cos(rot),b=sin(rot),x=mix(p.tx*c+p.tz*s,(p.x*ca+p.z*sa)*heart,q),y=mix(p.ty-500,p.y*heart,q);
    let X=x*a+y*b+p.bx*expand,Y=y*a-x*b+p.by*expand;
    let z=mix(p.tz*c-p.tx*s,(p.z*ca-p.x*sa)*heart,q)+expand*p.bz;
    let per=1+z*.00033;
    let w=p.w*(.65+.35*per)*(.94+.24*sin(u*6+p.phase));
    let flash=pow(.5+.5*sin(p.phase+u*(p.d>.45?4:7)),5);
-   g.globalAlpha=clamp((.44+.45*flash+z*.0007)*amount)*(gift?1-smooth(.58,.998,progress):1);
+   g.globalAlpha=clamp((.44+.45*flash+z*.0007)*amount);
    let color=p.k===3||p.k===4?(q>.38?p.k:0):p.k;
    stamp(g,p.w>17?flares[color]:sparks[color],X*per,500+Y*per,w*(1+.64*flash),w*(1+.64*flash));
  }
@@ -2757,7 +2764,15 @@ function setup(canvas){
      a.globalAlpha=.27*fade;stamp(a,glows[0],0,383,326,533);
    }
    a.globalAlpha=1;fir(a,T,ang,fade,quality);
-   if(!gift||progress<.999)wishes(a,T,ang,progress,quality);
+   const release=gift?smooth(sleighStart,sleighStart+dissolveTime,storyTime):0;
+   if(progress>0&&release<1){
+     // Give the heart the same width-to-height ratio on tall phones as on desktop.
+     const blend=gift?smooth(.4,1,progress):0, size=min(.389*W,.249*H)/396;
+     a.translate(0,mix(500,(H*.506-top)/sy,blend));
+     a.scale(mix(1,size/sx,blend),mix(1,size/sy,blend));
+     a.translate(0,-500);
+     wishes(a,T,ang,progress,quality,release);
+   }
    a.restore();
    let flash=sin(progress*PI)**4;
    if(flash>.012){a.save();a.globalCompositeOperation='lighter';a.globalAlpha=flash*.84;stamp(a,glows[0],C,top+sy*460,sy*495,sy*436);stamp(a,glows[4],C,top+sy*495,sy*690,sy*43);a.restore()}
@@ -2864,12 +2879,19 @@ soundButton.onclick=()=>{
       clock=(clock+dt/19)%1;
       if(!drag){turn+=vel*dt;vel*=exp(-dt*3.9)}
       if(gift&&elapsed>=0){
-         elapsed+=dt;
-         if(!restoring)greet();
+         if(!restoring){
+           storyTime+=dt;
+           elapsed=max(0,storyTime-sleighStart);
+           if(storyTime>=sleighStart&&wishTime===0){
+             wishTime=1;msg.textContent='圣诞老人正在送礼物';
+             el.setAttribute('aria-label','圣诞老人乘驯鹿雪橇送来礼物。圣诞节快乐！');
+           }
+           greet()
+         }
          if(restoring>0){
            restoring+=dt/1.25;
            if(restoring>=1){
-             elapsed=-1;restoring=0;wishTime=-1;
+             storyTime=-1;elapsed=-1;restoring=0;wishTime=-1;
              msg.textContent='再收一次礼物　·　滑动旋转';hint.setAttribute('aria-label','再看一次');
              el.setAttribute('aria-label',gift.greeting+' 轻点收礼，滑动旋转。')
            }
@@ -2887,7 +2909,7 @@ soundButton.onclick=()=>{
    }
    let target=snowOn?1:0;cover=paused?target:mix(cover,target,1-exp(-dt*6.6));
    if(abs(target-cover)<.01)cover=target;
-   const phase=gift?(elapsed<0?0:restoring?1-smooth(0,1,restoring):smooth(0,1.42,elapsed)):morph(wishTime);
+   const phase=gift?introProgress():morph(wishTime);
    draw(clock,turn,phase,cover,fullQuality,false);
    if(!paused&&dt>0&&!change&&fullQuality){
      avg=.89*avg+.11*(dt*1000);
@@ -2916,9 +2938,9 @@ soundButton.onclick=()=>{
    }
    if(elapsed<0){
      if(paused)run(false);
-     elapsed=0;prev=0;wishTime=0;said=false;prepareSpeech();
-     msg.textContent='圣诞老人正在送礼物';hint.setAttribute('aria-label','返回圣诞树');
-     el.setAttribute('aria-label','圣诞老人乘驯鹿雪橇送来礼物。圣诞节快乐！');
+     storyTime=0;elapsed=0;prev=0;wishTime=0;said=false;prepareSpeech();
+     msg.textContent='送你一颗星光爱心';hint.setAttribute('aria-label','返回圣诞树');
+     el.setAttribute('aria-label',gift.greeting+' 圣诞树的星光正在聚成一颗爱心。');
    }else if(back){
      if(paused)run(false);restoring=.001;silence();msg.textContent='星光重聚';
    }else if(elapsed>7.28){
